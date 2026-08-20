@@ -1,0 +1,46 @@
+server:
+  port: ${PORT:8000}
+
+spring:
+  application:
+    name: proxy-service
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: events-service
+              uri: ${EVENTS_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/events/**
+            - id: movies-service-health
+              order: -10
+              uri: ${MOVIES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/movies/health
+            - id: movies-service-canary
+              uri: ${MOVIES_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/movies/**
+                - Migration=movies
+            - id: movies-monolith
+              order: 1
+              uri: ${MONOLITH_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/movies/**
+            - id: monolith-users
+              uri: ${MONOLITH_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/users/**
+            - id: monolith-payments
+              uri: ${MONOLITH_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/payments/**
+            - id: monolith-subscriptions
+              uri: ${MONOLITH_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/subscriptions/**
+
+migration:
+  gradual-migration: ${GRADUAL_MIGRATION:true}
+  movies-migration-percent: ${MOVIES_MIGRATION_PERCENT:50}
