@@ -4,8 +4,59 @@
 
 1. Спроектируйте to be архитектуру КиноБездны, разделив всю систему на отдельные домены и организовав интеграционное взаимодействие и единую точку вызова сервисов.
 Результат представьте в виде контейнерной диаграммы в нотации С4.
-Добавьте ссылку на файл в этот шаблон
-[ссылка на файл](ссылка)
+
+### Диаграмма контейнеров (Containers)
+
+```plantuml
+!include https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Container.puml
+
+title Диаграмма контейнеров "Кинобездна"
+
+Person(user, "Пользователь", "Смотрит фильмы, управляет профилем, подпиской и платежами")
+Person(admin, "Администратор", "Управляет каталогом фильмов")
+
+System_Boundary(cinemaabyss, "Кинобездна (To-Be)") {
+Container(apiGateway, "API Gateway", "Go", "Единая точка вызова сервисов, маршрутизация по доменам")
+
+Container(movies, "Movies Service", "Go", "Каталог фильмов: метаданные, жанры, рейтинги")
+ContainerDb(moviesDb, "БД Каталога", PostgreSQL)
+
+Container(users, "Users Service", "Go", "Пользователи: регистрация, профили")
+ContainerDb(usersDb, "БД Пользователей", PostgreSQL)
+
+Container(payments, "Payments Service", "Go", "Создание и обработка платежей")
+ContainerDb(paymentsDb, "БД Платежей", PostgreSQL)
+
+Container(subscriptions, "Subscriptions Service", "Go", "Тарифные планы, оформление и продление подписок")
+ContainerDb(subsDb, "БД Подписок", PostgreSQL)
+
+Container(events, "Events Service", "Go", "Producer/Consumer, обработка событий User/Payment/Movie")
+ContainerQueue(kafka, "Асинхронная шина событий", "Apache Kafka", "movie-events, user-events, payment-events")
+}
+
+ContainerQueue_Ext(rabbitMQ, "Внешняя рекомендательная система", "RabbitMQ", "")
+
+Rel(user, apiGateway, "REST API")
+Rel(admin, apiGateway, "REST API")
+
+Rel(apiGateway, movies, "REST API")
+Rel(apiGateway, users, "REST API")
+Rel(apiGateway, payments, "REST API")
+Rel(apiGateway, subscriptions, "REST API")
+Rel(apiGateway, events, "REST API")
+
+Rel(movies, moviesDb, "SQL")
+Rel(users, usersDb, "SQL")
+Rel(payments, paymentsDb, "SQL")
+Rel(subscriptions, subsDb, "SQL")
+
+BiRel(movies, kafka, "publish movie-events")
+BiRel(users, kafka, "publish user-events")
+BiRel(payments, kafka, "publish payment-events")
+BiRel(events, kafka, "consume events")
+
+BiRel(movies, rabbitMQ, "movies events")
+```
 
 # Задание 2
 
